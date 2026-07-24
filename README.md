@@ -41,6 +41,45 @@ reading rate.
 Keys: `space` play/pause · `←`/`→` step (shift = 25) · `↑`/`↓` speed ±25 wpm ·
 `1`–`4` words per flash.
 
+## The red letter
+
+The red letter is the **Optimal Recognition Point**. It is pinned to the same
+horizontal column on every flash, so your eye parks there and never moves —
+that is the whole trick, and everything else is arranged around it.
+
+Which letter gets picked is purely a function of word length
+(`orpIndex` in `src/lib/rsvp.ts`):
+
+| Word length | Pivot index (0-based) |
+| --- | --- |
+| 1 | 0 |
+| 2–5 | 1 |
+| 6–9 | 2 |
+| 10+ | 3 |
+
+It sits slightly **left of centre**, not in the middle. Eye-movement research
+finds recognition is fastest when the fovea lands around a third of the way
+into a word, because the brain leans on the opening letters and the overall
+word shape. The index is capped at 3 rather than scaling with length: at
+`length / 3` a fifteen-letter word would pivot on the sixth letter, dragging
+its leading letters far off to the left and making the line jitter.
+
+The pinning is done with a three-column grid, `[1fr auto 1fr]`: the text before
+the pivot is right-aligned in the first track, the pivot occupies the `auto`
+track, the rest is left-aligned in the third. Equal flex tracks on both sides
+keep the middle track dead-centre no matter how many letters flank it.
+
+```
+Cen[t]ral      length 7  → index 2
+  t[h]e        length 3  → index 1
+una[n]imously  length 11 → index 3
+   ↑ this column never moves
+```
+
+In chunk mode the pivot moves to the **middle word** of the group, offset by the
+widths of the words before it, so a group like `benchmark [r]ate unchanged,`
+stays balanced on that same column.
+
 ## Scripts
 
 | Script | What |
