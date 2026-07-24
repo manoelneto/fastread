@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: fastread-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: fastread
+      POSTGRES_PASSWORD: fastread
+      POSTGRES_DB: fastread
+    ports:
+      - "5433:5432"
+    volumes:
+      - fastread-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fastread"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  fastread-pgdata:

@@ -1,65 +1,127 @@
-import Image from "next/image";
+import Link from "next/link";
+import { Trash2 } from "lucide-react";
+import { createArticle, deleteArticle } from "@/app/actions";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardAction,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { listArticles } from "@/lib/articles";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
+  const items = await listArticles();
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+    <main className="mx-auto w-full max-w-3xl space-y-10 px-4 py-10">
+      <div className="space-y-1">
+        <h1 className="text-2xl font-semibold tracking-tight">fastread</h1>
+        <p className="text-sm text-muted-foreground">
+          Paste news, read it one word at a time at the speed you choose.
+        </p>
+      </div>
+
+      <form action={createArticle} className="space-y-4">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor="title">Title</Label>
+            <Input
+              id="title"
+              name="title"
+              placeholder="Optional — first line is used"
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="source">Source</Label>
+            <Input id="source" name="source" placeholder="e.g. Reuters" />
+          </div>
         </div>
-      </main>
-    </div>
+        <div className="space-y-2">
+          <Label htmlFor="url">URL</Label>
+          <Input id="url" name="url" type="url" placeholder="https://…" />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="content">Article text</Label>
+          <Textarea
+            id="content"
+            name="content"
+            required
+            rows={10}
+            placeholder="Paste the article here. Blank lines separate paragraphs."
+          />
+        </div>
+        <Button type="submit">Add &amp; read</Button>
+      </form>
+
+      <section className="space-y-3">
+        <h2 className="text-sm font-medium text-muted-foreground">
+          Library ({items.length})
+        </h2>
+
+        {items.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            Nothing here yet — paste something above.
+          </p>
+        ) : (
+          <ul className="space-y-3">
+            {items.map((item) => {
+              const pct = item.wordCount
+                ? Math.round((item.wordIndex / item.wordCount) * 100)
+                : 0;
+              return (
+                <li key={item.id}>
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="truncate">
+                        <Link
+                          href={`/read/${item.id}`}
+                          className="hover:underline"
+                        >
+                          {item.title}
+                        </Link>
+                      </CardTitle>
+                      <CardDescription className="flex flex-wrap items-center gap-2">
+                        {item.source && <span>{item.source}</span>}
+                        <span>{item.wordCount} words</span>
+                        {item.completedAt ? (
+                          <Badge variant="secondary">read</Badge>
+                        ) : item.wordIndex > 0 ? (
+                          <Badge variant="outline">{pct}%</Badge>
+                        ) : null}
+                      </CardDescription>
+                      <CardAction>
+                        <form
+                          action={async () => {
+                            "use server";
+                            await deleteArticle(item.id);
+                          }}
+                        >
+                          <Button
+                            type="submit"
+                            variant="ghost"
+                            size="icon"
+                            aria-label="Delete article"
+                          >
+                            <Trash2 />
+                          </Button>
+                        </form>
+                      </CardAction>
+                    </CardHeader>
+                  </Card>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+    </main>
   );
 }
