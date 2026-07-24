@@ -8,6 +8,13 @@
       "when": 1784891794603,
       "tag": "0000_good_triton",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1784893305007,
+      "tag": "0001_magenta_quicksilver",
+      "breakpoints": true
     }
   ]
 }

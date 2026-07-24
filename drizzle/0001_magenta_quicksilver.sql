@@ -1,0 +1,1 @@
+ALTER TABLE "reading_progress" ADD COLUMN "chunk_size" integer DEFAULT 1 NOT NULL;

@@ -45,6 +45,7 @@ export async function saveProgress(input: {
   articleId: string;
   wordIndex: number;
   wpm: number;
+  chunkSize: number;
   completed: boolean;
 }) {
   const completedAt = input.completed ? new Date() : null;
@@ -55,6 +56,7 @@ export async function saveProgress(input: {
       articleId: input.articleId,
       wordIndex: input.wordIndex,
       wpm: input.wpm,
+      chunkSize: input.chunkSize,
       completedAt,
       updatedAt: new Date(),
     })
@@ -63,6 +65,7 @@ export async function saveProgress(input: {
       set: {
         wordIndex: input.wordIndex,
         wpm: input.wpm,
+        chunkSize: input.chunkSize,
         completedAt,
         updatedAt: new Date(),
       },

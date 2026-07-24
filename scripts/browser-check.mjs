@@ -78,7 +78,59 @@ await page.keyboard.press("ArrowRight");
 const idxAfterSeek = parseInt(await page.locator("text=/ \\d+ words/").first().innerText(), 10);
 check("ArrowRight steps forward", idxAfterSeek === idx + 1, `${idx} -> ${idxAfterSeek}`);
 
-// 9. Progress persists — reload and confirm resume
+// 9. Chunk mode — words per flash
+// The flash is three sibling spans (before / pivot / after), so innerText would
+// wrap a newline around the pivot letter. textContent rejoins the real string.
+const flashText = () =>
+  page.locator('[data-testid="flash"]').evaluate((el) => el.textContent ?? "");
+const wordsIn = async () =>
+  (await flashText()).trim().split(/\s+/).filter(Boolean).length;
+check("default is one word per flash", (await wordsIn()) === 1, await flashText());
+
+const anchorBefore = parseInt(
+  await page.locator("text=/ \\d+ words/").first().innerText(),
+  10,
+);
+await page.getByRole("button", { name: "3 words per flash" }).click();
+const chunkPivotX = (await pivot.boundingBox()).x;
+check("chunk of 3 shows multiple words", (await wordsIn()) > 1, await flashText());
+check(
+  "pivot stays at fixed x in chunk mode",
+  Math.abs(chunkPivotX - pivotX1) < 1.5,
+  `${pivotX1} vs ${chunkPivotX}`,
+);
+
+// Re-anchoring: switching size must not throw us to a different part of the text.
+const anchorAfter = parseInt(
+  await page.locator("text=/ \\d+ words/").first().innerText(),
+  10,
+);
+check(
+  "chunk size change keeps position",
+  Math.abs(anchorAfter - anchorBefore) <= 3,
+  `${anchorBefore} -> ${anchorAfter}`,
+);
+
+// Keyboard shortcut for chunk size.
+await page.keyboard.press("2");
+check("number key sets chunk size", (await wordsIn()) <= 2, await flashText());
+check(
+  "chunk button reflects active size",
+  (await page.getByRole("button", { name: "2 words per flash" }).getAttribute(
+    "aria-pressed",
+  )) === "true",
+);
+
+// A chunk must never straddle a sentence boundary.
+await page.getByRole("button", { name: "4 words per flash" }).click();
+const straddles = await page.evaluate(() => {
+  const el = document.querySelector('[data-testid="flash"]');
+  return el ? /[.!?]["')\]]?\s+\S/.test(el.textContent ?? "") : true;
+});
+check("chunk never straddles a sentence end", !straddles, await flashText());
+
+// 10. Progress persists — reload and confirm resume
+await page.getByRole("button", { name: "3 words per flash" }).click();
 const readerUrl = page.url();
 await page.waitForTimeout(3500); // let autosave fire
 await page.goto(readerUrl, { waitUntil: "networkidle" });
@@ -86,8 +138,14 @@ const resumedIdx = parseInt(await page.locator("text=/ \\d+ words/").first().inn
 const resumedWpm = parseInt(await page.locator("text=/\\d+ wpm/").first().innerText(), 10);
 check("resumes saved word index", resumedIdx > 1, `resumed at ${resumedIdx}`);
 check("resumes saved wpm", resumedWpm === wpmAfter, `${resumedWpm}`);
+check(
+  "resumes saved chunk size",
+  (await page.getByRole("button", { name: "3 words per flash" }).getAttribute(
+    "aria-pressed",
+  )) === "true",
+);
 
-// 10. Library shows progress badge
+// 11. Library shows progress badge
 await page.getByRole("link", { name: "Back to library" }).click();
 await page.waitForURL(BASE + "/");
 check("article listed in library", await page.getByText("Rates hold steady").isVisible());
@@ -95,7 +153,7 @@ check("source shown", await page.getByText("Reuters").isVisible());
 const badge = await page.getByText(/^\d+%$/).first().innerText().catch(() => "");
 check("progress badge shown", /%$/.test(badge), badge);
 
-// 11. Delete
+// 12. Delete
 await page.getByRole("button", { name: "Delete article" }).first().click();
 await page.waitForTimeout(1500);
 check("delete removes article", (await page.getByText("Rates hold steady").count()) === 0);

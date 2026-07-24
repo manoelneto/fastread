@@ -19,6 +19,7 @@ export default async function ReadPage({
       content={row.article.content}
       initialWordIndex={row.progress?.wordIndex ?? 0}
       initialWpm={row.progress?.wpm ?? 400}
+      initialChunkSize={row.progress?.chunkSize ?? 1}
     />
   );
 }

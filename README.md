@@ -27,9 +27,19 @@ Open http://localhost:3000.
 - Word held at a fixed point; the red **pivot letter** (Optimal Recognition Point)
   stays in the same screen column for every word.
 - Smart pacing: extra dwell on long words, commas, sentence ends, paragraph breaks.
-- Progress + WPM saved per article, autosaved every 3s, resumes where you left off.
+- **Chunk mode**: 1–4 words per flash. Chunks never straddle a sentence or
+  paragraph boundary, and the pivot sits on the middle word so the group stays
+  balanced around the same fixed column.
+- Progress + WPM + chunk size saved per article, autosaved every 3s, resumes
+  where you left off. Position is stored as a word index, so changing chunk size
+  re-anchors on the word you were reading instead of losing your place.
 
-Keys: `space` play/pause · `←`/`→` step (shift = 25 words) · `↑`/`↓` speed ±25 wpm.
+WPM always means words per minute, not flashes: a 3-word chunk holds the screen
+three times as long, so raising chunk size buys you fewer eye events at the same
+reading rate.
+
+Keys: `space` play/pause · `←`/`→` step (shift = 25) · `↑`/`↓` speed ±25 wpm ·
+`1`–`4` words per flash.
 
 ## Scripts
 
@@ -44,4 +54,4 @@ Keys: `space` play/pause · `←`/`→` step (shift = 25 words) · `↑`/`↓` s
 ## Schema
 
 - `articles` — title, source, url, content, word_count
-- `reading_progress` — one row per article: word_index, wpm, completed_at
+- `reading_progress` — one row per article: word_index, wpm, chunk_size, completed_at

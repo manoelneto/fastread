@@ -32,6 +32,7 @@ export const readingProgress = pgTable("reading_progress", {
     .references(() => articles.id, { onDelete: "cascade" }),
   wordIndex: integer("word_index").notNull().default(0),
   wpm: integer("wpm").notNull().default(400),
+  chunkSize: integer("chunk_size").notNull().default(1),
   completedAt: timestamp("completed_at", { withTimezone: true }),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
