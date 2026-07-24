@@ -100,6 +100,27 @@ check(
   `${pivotX1} vs ${chunkPivotX}`,
 );
 
+// The pivot must sit near 35% into the chunk, not a couple of letters into the
+// first word — otherwise the group hangs off to the right of the fixed column.
+const pivotRatio = async () =>
+  page.locator('[data-testid="flash"]').evaluate((el) => {
+    const [before, , after] = [...el.children].map((c) => c.textContent ?? "");
+    const total = before.length + 1 + after.length;
+    return before.length / Math.max(total - 1, 1);
+  });
+const ratio3 = await pivotRatio();
+check(
+  "pivot is balanced within the chunk",
+  ratio3 > 0.2 && ratio3 < 0.5,
+  `${ratio3.toFixed(2)} of chunk width`,
+);
+check(
+  "pivot is a letter, not a space or comma",
+  /[\p{L}\p{N}]/u.test(
+    await page.locator('[data-testid="flash"] span.text-red-500').innerText(),
+  ),
+);
+
 // Re-anchoring: switching size must not throw us to a different part of the text.
 const anchorAfter = parseInt(
   await page.locator("text=/ \\d+ words/").first().innerText(),

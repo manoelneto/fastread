@@ -125,23 +125,47 @@ export function chunkTokens(tokens: RsvpToken[], size: number): RsvpChunk[] {
   return chunks;
 }
 
+/**
+ * Where the pivot sits within a multi-word chunk, as a fraction of its width.
+ * Slightly left of centre, mirroring the single-word rule.
+ */
+const CHUNK_PIVOT_RATIO = 0.35;
+
 function buildChunk(group: RsvpToken[], start: number): RsvpChunk {
   const text = group.map((t) => t.word).join(" ");
 
-  // Pivot on the middle word so the chunk stays visually balanced around the
-  // fixed point, rather than hanging off to one side as it grows.
-  const mid = Math.floor((group.length - 1) / 2);
-  const offset = group
-    .slice(0, mid)
-    .reduce((sum, t) => sum + t.word.length + 1, 0);
-
   return {
     text,
-    orp: offset + group[mid].orp,
+    orp: group.length === 1 ? group[0].orp : chunkPivot(text),
     delay: group.reduce((sum, t) => sum + t.delay, 0),
     start,
     length: group.length,
   };
+}
+
+/**
+ * Pivot for a group of words.
+ *
+ * Per-word ORP is a recognition rule for a single fixated word; in a chunk you
+ * fixate once and take the rest in peripherally, so what matters is that the
+ * group is balanced about the fixed column. Anchoring on a member word's own
+ * ORP does not do that — for a two-word chunk it lands a couple of letters into
+ * the first word and throws the whole group off to the right. So measure across
+ * the chunk instead, and land on a letter rather than the gap between words.
+ */
+function chunkPivot(text: string): number {
+  const target = Math.round((text.length - 1) * CHUNK_PIVOT_RATIO);
+  const isLetter = (c: string | undefined) => !!c && /[\p{L}\p{N}]/u.test(c);
+
+  if (isLetter(text[target])) return target;
+
+  // Landed on a gap or a comma: step outwards, preferring the letter on the
+  // left so the pivot stays on the leading side of centre.
+  for (let d = 1; d < text.length; d++) {
+    if (isLetter(text[target - d])) return target - d;
+    if (isLetter(text[target + d])) return target + d;
+  }
+  return target;
 }
 
 /** Index of the chunk containing a given word, for resuming across size changes. */

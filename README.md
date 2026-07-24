@@ -76,9 +76,23 @@ una[n]imously  length 11 → index 3
    ↑ this column never moves
 ```
 
-In chunk mode the pivot moves to the **middle word** of the group, offset by the
-widths of the words before it, so a group like `benchmark [r]ate unchanged,`
-stays balanced on that same column.
+### In chunk mode
+
+The per-word table above is a rule for a word you are *fixating*. In a chunk you
+fixate once and take the rest in peripherally, so the pivot is measured across
+the whole group instead: 35% into the chunk text, stepped outwards to the
+nearest letter if that lands on a space or a comma.
+
+Anchoring on a member word's own ORP does not work here. For a two-word chunk it
+lands a couple of letters into the first word — `be[n]chmark rate`, two
+characters left of the column and eleven right of it — which throws the group
+off to the right and undoes the fixed point.
+
+```
+Centra[l] bank holds       0.35 of the way in
+benchma[r]k rate           0.35
+keep th[e] benchmark rate  0.32
+```
 
 ## Scripts
 
